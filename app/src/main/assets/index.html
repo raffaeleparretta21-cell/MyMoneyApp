@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MyMoney</title>
+<style>
+  :root {
+    --bg: #0B0F17;
+    --card: #131926;
+    --card-border: #1F293D;
+    --text: #F8FAFC;
+    --muted: #94A3B8;
+    --accent: #10B981;
+    --danger: #EF4444;
+    --transfer: #3B82F6;
+    --purple: #8B5CF6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 16px 16px 96px;
+    min-height: 100vh;
+  }
+  .hero {
+    background: linear-gradient(135deg, #0F2027 0%, #132A2E 50%, #0E1F2A 100%);
+    border: 1px solid #1E3A40;
+    border-radius: 24px;
+    padding: 24px 20px;
+    text-align: center;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+    animation: fadeIn 0.4s ease;
+  }
+  .hero-label { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .hero-total { font-size: 38px; font-weight: 800; margin: 8px 0 18px; letter-spacing: -1px; }
+  .actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .btn-action {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 12px 8px;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.2s;
+  }
+  .btn-action:active { transform: scale(0.94); }
+  .btn-icon {
+    width: 34px; height: 34px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+  }
+  .bg-in { background: rgba(16,185,129,0.2); color: var(--accent); }
+  .bg-out { background: rgba(239,68,68,0.2); color: var(--danger); }
+  .bg-tr { background: rgba(59,130,246,0.2); color: var(--transfer); }
+
+  .section-title {
+    font-size: 15px; font-weight: 700; color: var(--text);
+    margin: 22px 4px 12px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .accounts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .acc-card {
+    background: var(--card); border: 1px solid var(--card-border);
+    border-radius: 18px; padding: 14px; transition: transform 0.15s ease;
+    animation: slideUp 0.35s ease backwards;
+  }
+  .acc-card:last-child { grid-column: span 2; }
+  .acc-card:active { transform: scale(0.97); }
+  .acc-top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .acc-emoji { font-size: 18px; }
+  .acc-name { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .acc-badge {
+    margin-left: auto; font-size: 10px; padding: 2px 7px; border-radius: 99px;
+    background: rgba(139,92,246,0.2); color: #C4B5FD; font-weight: 600;
+  }
+  .acc-balance { font-size: 20px; font-weight: 700; }
+
+  .chart-card {
+    background: var(--card); border: 1px solid var(--card-border);
+    border-radius: 20px; padding: 18px; display: flex; align-items: center; gap: 18px;
+  }
+  .donut {
+    width: 112px; height: 112px; border-radius: 50%; flex-shrink: 0;
+    position: relative; background: #1E293B;
+    transition: background 0.4s ease;
+  }
+  .donut-hole {
+    position: absolute; inset: 18px; background: var(--card); border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 11px; color: var(--muted);
+  }
+  .donut-hole strong { font-size: 14px; color: var(--text); }
+  .legend { flex: 1; display: flex; flex-direction: column; gap: 7px; font-size: 12px; }
+  .leg-item { display: flex; align-items: center; gap: 8px; }
+  .leg-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .leg-val { margin-left: auto; font-weight: 600; }
+
+  .tx-list { display: flex; flex-direction: column; gap: 10px; }
+  .tx-item {
+    background: var(--card); border: 1px solid var(--card-border);
+    border-radius: 16px; padding: 12px 14px;
+    display: flex; align-items: center; gap: 12px;
+    animation: slideUp 0.25s ease;
+  }
+  .tx-icon {
+    width: 40px; height: 40px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;
+  }
+  .tx-info { flex: 1; min-width: 0; }
+  .tx-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tx-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .tx-amount { font-size: 15px; font-weight: 700; text-align: right; }
+  .tx-del { background: none; border: none; color: #475569; font-size: 16px; padding: 4px; margin-left: 4px; cursor: pointer; }
+  .amt-in { color: var(--accent); }
+  .amt-out { color: var(--danger); }
+  .amt-tr { color: var(--transfer); }
+
+  /* Modal */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+    display: none; align-items: flex-end; z-index: 100;
+  }
+  .modal-bg.open { display: flex; animation: fadeIn 0.2s ease; }
+  .modal {
+    background: #131926; width: 100%; border-radius: 24px 24px 0 0;
+    padding: 20px 18px 32px; border-top: 1px solid #26334D;
+    animation: slideUpModal 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    max-height: 92vh; overflow-y: auto;
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .modal-head h2 { font-size: 18px; }
+  .close-btn { background: #1E293B; border: none; color: var(--text); width: 32px; height: 32px; border-radius: 50%; font-size: 16px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 6px; font-weight: 600; }
+  input, select {
+    width: 100%; background: #0B0F17; border: 1px solid #26334D; color: var(--text);
+    padding: 13px 14px; border-radius: 14px; font-size: 16px; outline: none;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  .submit-btn {
+    width: 100%; margin-top: 20px; padding: 15px; border: none; border-radius: 16px;
+    font-size: 16px; font-weight: 700; color: #fff; cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .submit-btn:active { transform: scale(0.97); }
+  .empty { text-align: center; color: var(--muted); font-size: 13px; padding: 20px; }
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideUpModal { from { transform: translateY(100%); } to { transform: translateY(0); } }
+</style>
+</head>
+<body>
+
+  <div class="hero">
+    <div class="hero-label">Patrimonio Totale</div>
+    <div class="hero-total" id="totalBalance">€ 0,00</div>
+    <div class="actions">
+      <button class="btn-action" onclick="openModal('in')">
+        <div class="btn-icon bg-in">↓</div>Entrata
+      </button>
+      <button class="btn-action" onclick="openModal('out')">
+        <div class="btn-icon bg-out">↑</div>Uscita
+      </button>
+      <button class="btn-action" onclick="openModal('transfer')">
+        <div class="btn-icon bg-tr">⇄</div>Trasferisci
+      </button>
+    </div>
+  </div>
+
+  <div class="section-title">I miei conti</div>
+  <div class="accounts-grid" id="accountsGrid"></div>
+
+  <div class="section-title">Spese per categoria</div>
+  <div class="chart-card">
+    <div class="donut" id="donutChart">
+      <div class="donut-hole"><span>Uscite</span><strong id="totalSpent">€ 0</strong></div>
+    </div>
+    <div class="legend" id="chartLegend">
+      <div class="empty" style="padding:0;text-align:left">Nessuna uscita registrata</div>
+    </div>
+  </div>
+
+  <div class="section-title">
+    <span>Movimenti recenti</span>
+    <span style="font-size:12px;color:var(--muted)" id="txCount">0</span>
+  </div>
+  <div class="tx-list" id="txList"></div>
+
+  <!-- Modal -->
+  <div class="modal-bg" id="modalBg" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="modalTitle">Nuovo movimento</h2>
+        <button class="close-btn" onclick="closeModal()">✕</button>
+      </div>
+      <label>Importo (€)</label>
+      <input type="number" step="0.01" inputmode="decimal" id="mAmount" placeholder="0.00">
+
+      <div id="fromWrap">
+        <label id="fromLabel">Conto</label>
+        <select id="mFrom"></select>
+      </div>
+
+      <div id="toWrap" style="display:none">
+        <label>A conto (destinazione)</label>
+        <select id="mTo"></select>
+      </div>
+
+      <div id="catWrap">
+        <label>Categoria</label>
+        <select id="mCat"></select>
+      </div>
+
+      <label>Nota (opzionale)</label>
+      <input type="text" id="mNote" placeholder="Es. Cena fuori, rimborso, regalo...">
+
+      <button class="submit-btn" id="submitBtn" onclick="saveTx()">Salva</button>
+    </div>
+  </div>
+
+<script>
+const ACCOUNTS = [
+  { id: 'contanti', name: 'Contanti', emoji: '💵', color: '#10B981' },
+  { id: 'isybank', name: 'Conto isybank', emoji: '🏦', color: '#3B82F6' },
+  { id: 'salvadanaio', name: 'Salvadanaio', emoji: '🐷', color: '#F59E0B' },
+  { id: 'salv_isy', name: 'Salvadanaio IsyBank', emoji: '🔐', color: '#06B6D4' },
+  { id: 'arbitraggio', name: 'Soldi arbitraggio', emoji: '📈', color: '#8B5CF6', badge: 'Trimestrale' }
+];
+
+const CAT_OUT = [
+  { name: 'Uscite', emoji: '🍕', color: '#F97316' },
+  { name: 'Shopping', emoji: '🛍️', color: '#EC4899' },
+  { name: 'Abbonamenti', emoji: '📱', color: '#6366F1' },
+  { name: 'Viaggi', emoji: '✈️', color: '#06B6D4' },
+  { name: 'Sfizi', emoji: '🎮', color: '#EAB308' },
+  { name: 'Altro', emoji: '📦', color: '#94A3B8' }
+];
+
+const CAT_IN = [
+  { name: 'Arbitraggio', emoji: '📈', color: '#8B5CF6' },
+  { name: 'Stipendio / Lezioni', emoji: '💼', color: '#10B981' },
+  { name: 'Regalo', emoji: '🎁', color: '#EC4899' },
+  { name: 'Rimborso', emoji: '↩️', color: '#3B82F6' },
+  { name: 'Altro', emoji: '💰', color: '#94A3B8' }
+];
+
+let state = JSON.parse(localStorage.getItem('mymoney_v1')) || {
+  balances: { contanti: 0, isybank: 0, salvadanaio: 0, salv_isy: 0, arbitraggio: 0 },
+  txs: []
+};
+let currentType = 'out';
+
+const fmt = n => '€ ' + Number(n || 0).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function saveState() {
+  localStorage.setItem('mymoney_v1', JSON.stringify(state));
+}
+
+function render() {
+  const total = Object.values(state.balances).reduce((a, b) => a + b, 0);
+  document.getElementById('totalBalance').textContent = fmt(total);
+
+  // Accounts
+  const grid = document.getElementById('accountsGrid');
+  grid.innerHTML = ACCOUNTS.map(a => `
+    <div class="acc-card">
+      <div class="acc-top">
+        <span class="acc-emoji">${a.emoji}</span>
+        <span class="acc-name">${a.name}</span>
+        ${a.badge ? `<span class="acc-badge">${a.badge}</span>` : ''}
+      </div>
+      <div class="acc-balance">${fmt(state.balances[a.id])}</div>
+    </div>
+  `).join('');
+
+  // Donut Chart (Expenses)
+  const spentMap = {};
+  let totalSpent = 0;
+  state.txs.filter(t => t.type === 'out').forEach(t => {
+    spentMap[t.cat] = (spentMap[t.cat] || 0) + t.amount;
+    totalSpent += t.amount;
+  });
+  document.getElementById('totalSpent').textContent = '€ ' + Math.round(totalSpent).toLocaleString('it-IT');
+
+  const donut = document.getElementById('donutChart');
+  const legend = document.getElementById('chartLegend');
+  if (totalSpent <= 0) {
+    donut.style.background = '#1E293B';
+    legend.innerHTML = '<div class="empty" style="padding:0;text-align:left">Nessuna uscita registrata</div>';
+  } else {
+    let pct = 0;
+    const stops = [];
+    const entries = Object.entries(spentMap).sort((a, b) => b[1] - a[1]);
+    legend.innerHTML = entries.map(([catName, val]) => {
+      const cat = CAT_OUT.find(c => c.name === catName) || { color: '#94A3B8', emoji: '📦' };
+      const p = (val / totalSpent) * 100;
+      stops.push(`${cat.color} ${pct}% ${pct + p}%`);
+      pct += p;
+      return `<div class="leg-item"><span class="leg-dot" style="background:${cat.color}"></span><span>${cat.emoji} ${catName}</span><span class="leg-val">${Math.round(p)}%</span></div>`;
+    }).join('');
+    donut.style.background = `conic-gradient(${stops.join(', ')})`;
+  }
+
+  // Transactions
+  document.getElementById('txCount').textContent = state.txs.length;
+  const list = document.getElementById('txList');
+  if (state.txs.length === 0) {
+    list.innerHTML = '<div class="empty">Ancora nessun movimento. Tocca Entrata, Uscita o Trasferisci qui sopra!</div>';
+  } else {
+    list.innerHTML = state.txs.map(t => {
+      const accFrom = ACCOUNTS.find(a => a.id === t.from);
+      if (t.type === 'transfer') {
+        const accTo = ACCOUNTS.find(a => a.id === t.to);
+        return `
+          <div class="tx-item">
+            <div class="tx-icon bg-tr">⇄</div>
+            <div class="tx-info">
+              <div class="tx-title">${t.note || 'Trasferimento'}</div>
+              <div class="tx-sub">${accFrom.name} → ${accTo.name} • ${t.date}</div>
+            </div>
+            <div class="tx-amount amt-tr">${fmt(t.amount)}</div>
+            <button class="tx-del" onclick="delTx(${t.id})">✕</button>
+          </div>`;
+      }
+      const isOut = t.type === 'out';
+      const catObj = (isOut ? CAT_OUT : CAT_IN).find(c => c.name === t.cat) || { emoji: isOut ? '↑' : '↓' };
+      return `
+        <div class="tx-item">
+          <div class="tx-icon ${isOut ? 'bg-out' : 'bg-in'}">${catObj.emoji}</div>
+          <div class="tx-info">
+            <div class="tx-title">${t.note || t.cat}</div>
+            <div class="tx-sub">${t.cat} • ${accFrom.name} • ${t.date}</div>
+          </div>
+          <div class="tx-amount ${isOut ? 'amt-out' : 'amt-in'}">${isOut ? '-' : '+'}${fmt(t.amount)}</div>
+          <button class="tx-del" onclick="delTx(${t.id})">✕</button>
+        </div>`;
+    }).join('');
+  }
+}
+
+function openModal(type) {
+  currentType = type;
+  document.getElementById('mAmount').value = '';
+  document.getElementById('mNote').value = '';
+  const opts = ACCOUNTS.map(a => `<option value="${a.id}">${a.emoji} ${a.name}</option>`).join('');
+  document.getElementById('mFrom').innerHTML = opts;
+  document.getElementById('mTo').innerHTML = opts;
+  document.getElementById('mTo').selectedIndex = 1;
+
+  const btn = document.getElementById('submitBtn');
+  if (type === 'in') {
+    document.getElementById('modalTitle').textContent = 'Aggiungi Entrata';
+    document.getElementById('fromLabel').textContent = 'Su quale conto?';
+    document.getElementById('toWrap').style.display = 'none';
+    document.getElementById('catWrap').style.display = 'block';
+    document.getElementById('mCat').innerHTML = CAT_IN.map(c => `<option value="${c.name}">${c.emoji} ${c.name}</option>`).join('');
+    btn.style.background = 'var(--accent)';
+    btn.textContent = 'Aggiungi soldi';
+  } else if (type === 'out') {
+    document.getElementById('modalTitle').textContent = 'Aggiungi Uscita';
+    document.getElementById('fromLabel').textContent = 'Da quale conto?';
+    document.getElementById('toWrap').style.display = 'none';
+    document.getElementById('catWrap').style.display = 'block';
+    document.getElementById('mCat').innerHTML = CAT_OUT.map(c => `<option value="${c.name}">${c.emoji} ${c.name}</option>`).join('');
+    btn.style.background = 'var(--danger)';
+    btn.textContent = 'Registra spesa';
+  } else {
+    document.getElementById('modalTitle').textContent = 'Trasferisci tra conti';
+    document.getElementById('fromLabel').textContent = 'Da conto (partenza)';
+    document.getElementById('toWrap').style.display = 'block';
+    document.getElementById('catWrap').style.display = 'none';
+    btn.style.background = 'var(--transfer)';
+    btn.textContent = 'Sposta soldi';
+  }
+  document.getElementById('modalBg').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalBg').classList.remove('open');
+}
+
+function saveTx() {
+  const amount = parseFloat(document.getElementById('mAmount').value.replace(',', '.'));
+  if (!amount || amount <= 0) { alert('Inserisci un importo valido'); return; }
+  const from = document.getElementById('mFrom').value;
+  const to = document.getElementById('mTo').value;
+  const cat = document.getElementById('mCat').value;
+  const note = document.getElementById('mNote').value.trim();
+
+  if (currentType === 'transfer' && from === to) {
+    alert('Scegli due conti diversi per il trasferimento!');
+    return;
+  }
+
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+
+  if (currentType === 'in') state.balances[from] += amount;
+  if (currentType === 'out') state.balances[from] -= amount;
+  if (currentType === 'transfer') {
+    state.balances[from] -= amount;
+    state.balances[to] += amount;
+  }
+
+  state.txs.unshift({
+    id: Date.now(),
+    type: currentType,
+    amount,
+    from,
+    to: currentType === 'transfer' ? to : null,
+    cat: currentType === 'transfer' ? 'Trasferimento' : cat,
+    note,
+    date: dateStr
+  });
+
+  saveState();
+  render();
+  closeModal();
+}
+
+function delTx(id) {
+  const idx = state.txs.findIndex(t => t.id === id);
+  if (idx === -1) return;
+  const t = state.txs[idx];
+  if (t.type === 'in') state.balances[t.from] -= t.amount;
+  if (t.type === 'out') state.balances[t.from] += t.amount;
+  if (t.type === 'transfer') {
+    state.balances[t.from] += t.amount;
+    state.balances[t.to] -= t.amount;
+  }
+  state.txs.splice(idx, 1);
+  saveState();
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
